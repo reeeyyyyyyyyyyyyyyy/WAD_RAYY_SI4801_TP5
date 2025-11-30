@@ -17,20 +17,41 @@ class AuthController extends Controller
          * ==========1===========
          * Validasi data registrasi yang masuk
          */
+         $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|min:6',
+        ]);
 
-
+        if ($validator->fails()) {
+            return response()->json($validator->errors(), 422);
+        }
         /**
          * =========2===========
          * Buat user baru dan generate token API, atur masa berlaku token 1 jam
          */
+        $user = User::create([
+            'name'     => $request->name,
+            'email'    => $request->email,
+            'password' => Hash::make($request->password),
+        ]);
 
-
-
-        /**
-         * =========3===========
-         * Kembalikan response sukses dengan data $user dan $token
-         */
-
+        // Generate token expired 1 jam
+        $token = $user->createToken(
+            'auth_token',
+            ['*'],
+            now()->addHour())->plainTextToken;
+            
+            /**
+             * =========3===========
+             * Kembalikan response sukses dengan data $user dan $token
+            */
+            return response()->json([
+                'message' => 'Register success',
+                'user' => $user,
+                'token' => $token
+            ], 201);
+            
     }
 
 
@@ -40,18 +61,49 @@ class AuthController extends Controller
          * =========4===========
          * Validasi data login yang masuk
          */
+        $validator = Validator::make($request->all(), [
+            'email'    => 'required|email',
+            'password' => 'required'
+        ]);
 
+        if ($validator->fails()) {
+            return response()->json($validator->errors(), 422);
+        }
+
+        // Cek login
+        if (!Auth::attempt($request->only('email', 'password'))) {
+            return response()->json([
+                'message' => 'Invalid credentials'
+            ], 401);
+        }
+
+        $user = User::where('email', $request->email)->firstOrFail();
         /**
          * =========5===========
          * Generate token API untuk user yang terautentikasi
          * Atur token agar expired dalam 1 jam
          */
+        $token = $user->createToken(
+            'auth_token',
+            ['*'],
+            now()->addHour()
+        )->plainTextToken;
+
+        return response()->json([
+            'message' => 'Login success',
+            'user' => $user,
+            'token' => $token
+        ], 200);
 
         /**
          * =========6===========
          * Kembalikan response sukses dengan data $user dan $token
          */
-
+        return response()->json([
+            'message' => 'Login success',
+            'user' => $user,
+            'token' => $token
+        ], 200);
     }
 
     public function logout(Request $request)
@@ -60,12 +112,14 @@ class AuthController extends Controller
          * =========7===========
          * Invalidate token yang digunakan untuk autentikasi request saat ini
          */
-
+        $request->user()->currentAccessToken()->delete();
 
         /**
          * =========8===========
          * Kembalikan response sukses
          */
-
+        return response()->json([
+            'message' => 'Logout success'
+        ]);
     }
 }
