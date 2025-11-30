@@ -16,15 +16,41 @@ class BooksController extends Controller
      */
     public function index()
     {
+        $books = Book::orderBy('id', 'desc')->get();
+        return BookResource::collection($books);
     }
 
     /**
      * ==========2===========
      * Simpan buku baru ke dalam penyimpanan.
      */
-    public function store(Request $request)
+   public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'title' => 'required|string|max:255',
+            'author' => 'required|string|max:255',
+            'published_year' => 'nullable|digits:4|integer',
+            'is_available' => 'sometimes|boolean',
+        ]);
 
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'validation error',
+                'errors' => $validator->errors()
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $data = $validator->validated();
+    
+        if (!array_key_exists('is_available', $data)) {
+            $data['is_available'] = true;
+        }
+
+        $book = Book::create($data);
+
+        return (new BookResource($book))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     /**
@@ -33,7 +59,8 @@ class BooksController extends Controller
      */
     public function show(string $id)
     {
-
+         $book = Book::findOrFail($id);
+        return new BookResource($book);
     }
 
     /**
@@ -42,7 +69,25 @@ class BooksController extends Controller
      */
     public function update(Request $request, string $id)
     {
+         $book = Book::findOrFail($id);
 
+        $validator = Validator::make($request->all(), [
+            'title' => 'sometimes|required|string|max:255',
+            'author' => 'sometimes|required|string|max:255',
+            'published_year' => 'nullable|digits:4|integer',
+            'is_available' => 'sometimes|boolean',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'validation error',
+                'errors' => $validator->errors()
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $book->update($validator->validated());
+
+        return new BookResource($book);
     }
 
     /**
@@ -51,6 +96,12 @@ class BooksController extends Controller
      */
     public function destroy(string $id)
     {
+        $book = Book::findOrFail($id);
+        $book->delete();
+
+        return response()->json([
+            'message' => 'book deleted successfully'
+        ], Response::HTTP_OK);
     }
 
     /**
@@ -59,6 +110,11 @@ class BooksController extends Controller
      */
     public function borrowReturn(string $id)
     {
+        $book = Book::findOrFail($id);
 
+        $book->is_available = !$book->is_available;
+        $book->save();
+
+        return new BookResource($book);
     }
 }
