@@ -16,6 +16,7 @@ class BooksController extends Controller
      */
     public function index()
     {
+        return Book::all();
     }
 
     /**
@@ -24,7 +25,8 @@ class BooksController extends Controller
      */
     public function store(Request $request)
     {
-
+        $book = Book::create($request->all());
+        return response()->json($book, 201);
     }
 
     /**
@@ -33,7 +35,8 @@ class BooksController extends Controller
      */
     public function show(string $id)
     {
-
+        $book = Book::findOrFail($id);
+        return response()->json($book);
     }
 
     /**
@@ -42,7 +45,9 @@ class BooksController extends Controller
      */
     public function update(Request $request, string $id)
     {
-
+        $book = Book::findOrFail($id);
+        $book->update($request->all());
+        return response()->json($book, 200);
     }
 
     /**
@@ -51,6 +56,12 @@ class BooksController extends Controller
      */
     public function destroy(string $id)
     {
+        $book = Book::findOrFail($id);
+        $book->delete();
+        return response()->json([
+        "message" => "Book deleted successfully"
+        ], 200);
+
     }
 
     /**
@@ -59,6 +70,15 @@ class BooksController extends Controller
      */
     public function borrowReturn(string $id)
     {
+    $book = Book::findOrFail($id);
 
+  
+    $book->is_available = !$book->is_available;
+    $book->save();
+
+    return response()->json([
+    "message" => $book->is_available ? "Book returned" : "Book borrowed",
+    "data" => $book
+    ], 200);
     }
 }

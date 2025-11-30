@@ -9,14 +9,14 @@ use App\Http\Controllers\CategoriesController;
  * ==========1===========
  * unprotected routes for user registration and login
  */
-Route::post('register', [AuthController::class, 'register']);
-Route::post('login', [AuthController::class, 'login']);
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
 
 /**
  * =========2===========
  * protected routes, only accessible with valid token
  */
-Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware('auth:sanctum')->group(function () {
     /**
      * =========3===========
      * User logout route
